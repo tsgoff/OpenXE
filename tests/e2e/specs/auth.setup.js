@@ -21,7 +21,7 @@ setup('authenticate as OpenXE admin', async ({ page }) => {
   ]);
 
   await expect(page.locator('#frmlogin')).toHaveCount(0);
-  await expect(page.locator('#mainmenu')).toBeVisible();
+  await expect(page.locator('#header')).toBeVisible();
 
   fs.mkdirSync(path.dirname(authFile), { recursive: true });
   await page.context().storageState({ path: authFile });

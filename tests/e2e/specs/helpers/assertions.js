@@ -36,8 +36,8 @@ async function assertHealthyOpenXePage(page, response, pageErrors, label) {
   ).toHaveCount(0);
 
   await expect(
-    page.locator('#mainmenu'),
-    `${label}: authenticated navigation shell (#mainmenu) should be present`
+    page.locator('#header'),
+    `${label}: authenticated app shell (#header) should be visible`
   ).toBeVisible();
 
   const html = await page.content();
