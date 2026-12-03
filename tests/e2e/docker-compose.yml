@@ -1,0 +1,51 @@
+services:
+  app:
+    image: ${OPENXE_IMAGE:-bios/openxe:latest}
+    ports:
+      - "127.0.0.1:${OPENXE_PORT:-8081}:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${OPENXE_DB_NAME:-openxe}
+      DB_USER: ${OPENXE_DB_USER:-openxe}
+      DB_PASSWORD: ${OPENXE_DB_PASSWORD:-openxe}
+      AUTO_MIGRATE: "true"
+      IMPORT_SAMPLE: "${OPENXE_IMPORT_SAMPLE:-true}"
+      ADMIN_USER: ${OPENXE_ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${OPENXE_ADMIN_PASSWORD:-openxe-e2e-password}
+      DB_WAIT_TIMEOUT: "90"
+      TZ: Europe/Berlin
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/index.php"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 20
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "1"
+      MYSQL_DATABASE: ${OPENXE_DB_NAME:-openxe}
+      MYSQL_USER: ${OPENXE_DB_USER:-openxe}
+      MYSQL_PASSWORD: ${OPENXE_DB_PASSWORD:-openxe}
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 10s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"

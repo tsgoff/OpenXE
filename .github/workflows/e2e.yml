@@ -1,0 +1,155 @@
+name: Playwright E2E Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feat/playwright-e2e
+  schedule:
+    # Weekly smoke test against bios/openxe:latest (Mondays 04:00 UTC)
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Test mode: 'image' (bios/openxe:latest directly) or 'source' (overlay current branch onto bios/openxe:latest)"
+        type: choice
+        default: image
+        options:
+          - image
+          - source
+      openxe_image:
+        description: "Docker image to test (or base image for 'source' mode)"
+        type: string
+        default: "bios/openxe:latest"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: OpenXE E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      OPENXE_PORT: "8081"
+      MAILPIT_PORT: "8025"
+      OPENXE_URL: "http://127.0.0.1:8081"
+      MAILPIT_URL: "http://127.0.0.1:8025"
+      OPENXE_ADMIN_USER: "admin"
+      OPENXE_ADMIN_PASSWORD: "openxe-e2e-password"
+      OPENXE_IMPORT_SAMPLE: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine E2E mode and target image
+        id: config
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.mode }}"
+            IMAGE="${{ inputs.openxe_image }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            MODE="source"
+            IMAGE="bios/openxe:latest"
+          else
+            MODE="image"
+            IMAGE="bios/openxe:latest"
+          fi
+          echo "mode=${MODE}" >> "${GITHUB_OUTPUT}"
+          echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
+          echo "E2E mode: ${MODE} | image: ${IMAGE}"
+
+      - name: Start OpenXE E2E Docker Compose stack
+        shell: bash
+        env:
+          OPENXE_IMAGE: ${{ steps.config.outputs.image }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.config.outputs.mode }}" = "source" ]; then
+            docker compose \
+              -f tests/e2e/docker-compose.yml \
+              -f tests/e2e/docker-compose.overlay.yml \
+              up -d --build
+          else
+            docker compose -f tests/e2e/docker-compose.yml pull
+            docker compose -f tests/e2e/docker-compose.yml up -d
+          fi
+
+      - name: Wait for OpenXE bootstrap, DB migration, and healthcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMPOSE="docker compose -f tests/e2e/docker-compose.yml"
+          for i in $(seq 1 60); do
+            STATUS="$($COMPOSE ps --format json app 2>/dev/null | python3 -c 'import sys,json; data=sys.stdin.read().strip(); d=json.loads(data.splitlines()[0]) if data else {}; print(d.get("Health",""))' 2>/dev/null || true)"
+            if [ "${STATUS}" = "healthy" ] && curl -fsS "${OPENXE_URL}/index.php" >/dev/null 2>&1; then
+              echo "OpenXE is healthy and reachable at ${OPENXE_URL} (attempt ${i}/60)."
+              exit 0
+            fi
+            echo "Waiting for OpenXE container... (attempt ${i}/60, health='${STATUS:-starting}')"
+            sleep 3
+          done
+          echo "::error::OpenXE container did not become healthy within 180s"
+          $COMPOSE ps
+          $COMPOSE logs --tail=200 app db
+          exit 1
+
+      - name: Apply E2E seed SQL (Mailpit SMTP config)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose -f tests/e2e/docker-compose.yml exec -T db \
+            mariadb -uopenxe -popenxe openxe < tests/e2e/seed-e2e.sql
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright and Chromium
+        working-directory: tests/e2e
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E test suite
+        working-directory: tests/e2e
+        shell: bash
+        run: npx playwright test
+
+      - name: Inspect OpenXE container logs for PHP fatal errors
+        if: always()
+        shell: bash
+        run: |
+          LOGS="$(docker compose -f tests/e2e/docker-compose.yml logs --no-color app 2>&1 || true)"
+          if printf '%s\n' "${LOGS}" | grep -iE "PHP Fatal error|PHP Parse error|Uncaught Error"; then
+            echo "::warning::PHP fatal/uncaught errors were logged by the app container."
+          fi
+          if [ "${{ job.status }}" != "success" ]; then
+            echo "=== Last 150 lines of OpenXE app container logs ==="
+            printf '%s\n' "${LOGS}" | tail -n 150
+          fi
+
+      - name: Upload Playwright report and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report-${{ steps.config.outputs.mode }}
+          path: |
+            tests/e2e/playwright-report/
+            tests/e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        shell: bash
+        run: docker compose -f tests/e2e/docker-compose.yml down -v --remove-orphans || true

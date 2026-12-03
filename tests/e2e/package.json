@@ -1,0 +1,16 @@
+{
+  "name": "openxe-e2e-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright end-to-end test suite for OpenXE against bios/openxe:latest or branch overlay",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test specs/01-smoke-modules.spec.js",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}

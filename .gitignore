@@ -6,3 +6,7 @@ node_modules/
 www/themes/new/css/custom.css
 docker-compose.override.yml
 .idea
+tests/e2e/node_modules/
+tests/e2e/playwright/.auth/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
