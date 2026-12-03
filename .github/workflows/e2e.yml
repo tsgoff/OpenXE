@@ -88,12 +88,20 @@ jobs:
           set -euo pipefail
           COMPOSE="docker compose -f tests/e2e/docker-compose.yml"
           for i in $(seq 1 60); do
-            STATUS="$($COMPOSE ps --format json app 2>/dev/null | python3 -c 'import sys,json; data=sys.stdin.read().strip(); d=json.loads(data.splitlines()[0]) if data else {}; print(d.get("Health",""))' 2>/dev/null || true)"
+            INFO="$($COMPOSE ps -a --format json app 2>/dev/null | python3 -c 'import sys,json; data=sys.stdin.read().strip(); d=json.loads(data.splitlines()[0]) if data else {}; print(d.get("State",""), d.get("Health",""))' 2>/dev/null || true)"
+            STATE="${INFO%% *}"
+            STATUS="${INFO#* }"
+            if [ "${STATE}" = "exited" ] || [ "${STATE}" = "dead" ]; then
+              echo "::error::OpenXE container exited prematurely (state='${STATE}')"
+              $COMPOSE ps -a
+              $COMPOSE logs --tail=200 app db
+              exit 1
+            fi
             if [ "${STATUS}" = "healthy" ] && curl -fsS "${OPENXE_URL}/index.php" >/dev/null 2>&1; then
               echo "OpenXE is healthy and reachable at ${OPENXE_URL} (attempt ${i}/60)."
               exit 0
             fi
-            echo "Waiting for OpenXE container... (attempt ${i}/60, health='${STATUS:-starting}')"
+            echo "Waiting for OpenXE container... (attempt ${i}/60, state='${STATE:-starting}', health='${STATUS:-starting}')"
             sleep 3
           done
           echo "::error::OpenXE container did not become healthy within 180s"

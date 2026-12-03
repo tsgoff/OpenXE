@@ -4,13 +4,11 @@
 UPDATE firmendaten
 SET host = 'mailpit',
     port = '1025',
-    mailssl = '0',
-    email = 'e2e@openxe.local',
-    absendername = 'OpenXE E2E'
+    mailssl = 0,
+    benutzername = '',
+    passwort = '',
+    mailanstellesmtp = 0
 WHERE id >= 1;
 
-UPDATE firmendaten_werte SET wert = 'mailpit' WHERE name = 'host';
-UPDATE firmendaten_werte SET wert = '1025' WHERE name = 'port';
-UPDATE firmendaten_werte SET wert = '0' WHERE name = 'mailssl';
 UPDATE firmendaten_werte SET wert = 'e2e@openxe.local' WHERE name = 'email';
 UPDATE firmendaten_werte SET wert = 'OpenXE E2E' WHERE name = 'absendername';
