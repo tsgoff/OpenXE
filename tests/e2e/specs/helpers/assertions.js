@@ -2,7 +2,7 @@
 const { expect } = require('@playwright/test');
 
 const PHP_FATAL_PATTERN =
-  /\b(Fatal error|Parse error|Uncaught (?:Error|TypeError|ArgumentCountError|DivisionByZeroError|ValueError|Exception)|SQLSTATE\[)/i;
+  /(?:<b>\s*)?(?:PHP\s+)?(?:Fatal error|Parse error)\s*(?:<\/b>)?\s*:|Uncaught\s+(?:Error|TypeError|ArgumentCountError|DivisionByZeroError|ValueError|Exception|mysqli_sql_exception)\s*:|SQLSTATE\[[0-9A-Z]+\]/i;
 
 /**
  * Collect uncaught browser page errors during a test.
@@ -40,11 +40,15 @@ async function assertHealthyOpenXePage(page, response, pageErrors, label) {
     `${label}: authenticated app shell (#header) should be visible`
   ).toBeVisible();
 
-  const html = await page.content();
-  const fatalMatch = html.match(PHP_FATAL_PATTERN);
+  // Inspect visible body text (not inline <script> literals like "JSON parse error")
+  const bodyText = await page.locator('body').innerText();
+  const fatalMatch = bodyText.match(PHP_FATAL_PATTERN);
+  const snippet = fatalMatch
+    ? bodyText.slice(Math.max(0, (fatalMatch.index || 0) - 40), (fatalMatch.index || 0) + 120).replace(/\s+/g, ' ')
+    : '';
   expect(
     fatalMatch,
-    `${label}: detected PHP/SQL error in HTML output: ${fatalMatch ? fatalMatch[0] : ''}`
+    `${label}: detected PHP/SQL error in page output: "${snippet}"`
   ).toBeNull();
 
   expect(
