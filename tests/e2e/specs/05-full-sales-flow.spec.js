@@ -123,7 +123,8 @@ test.describe('Full E2E sales flow (Kunde -> Artikel -> Auftrag -> Rechnung -> P
     );
     expect(posRes && posRes.status()).toBeLessThan(400);
 
-    await page.fill('#artikel', `${articleNumber} ${articleName}`);
+    await page.fill('#artikel', articleName);
+    await page.fill('#nummer', articleNumber);
     await page.fill('#menge', '2');
     // Allow OpenXE's onblur selectafterblur() autocomplete timer (200ms) to settle before setting price
     await page.waitForTimeout(350);
