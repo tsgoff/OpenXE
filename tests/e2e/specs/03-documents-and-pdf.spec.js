@@ -37,7 +37,7 @@ test.describe('Documents and PDF generation (sample dataset)', () => {
     const pageErrors = trackPageErrors(page);
 
     const createRes = await page.goto('/www/index.php?module=auftrag&action=create&anlegen=1', {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'networkidle',
     });
     await assertHealthyOpenXePage(page, createRes, pageErrors, 'Auftrag create');
     await expect(page).toHaveURL(/module=auftrag&action=edit&id=\d+/);

@@ -7,8 +7,9 @@ Automatisierte End-to-End-Tests mit **Playwright** gegen ein vollstaendiges Open
 - **Auth-Setup (`specs/auth.setup.js`)**: Vollstaendiger Login gegen `#frmlogin`, Speicherung des Session-Status fuer alle weiteren Tests.
 - **Core-Module Smoke (`specs/01-smoke-modules.spec.js`)**: Prueft 17 Kernmodule (Startseite, Adressen, Artikel, Angebote, Auftraege, Lieferscheine, Rechnungen, Gutschriften, Bestellungen, Verbindlichkeiten, Produktion, Projekte, Lager, Zahlungsweisen, Versandarten, Grundeinstellungen, Benutzer) auf HTTP-Status, Session-Stabilitaet, PHP-Fatals/Uncaught-Errors und JS-PageErrors.
 - **Stammdaten-CRUD (`specs/02-master-data-crud.spec.js`)**: Legt echte Adressen und Artikel ueber die UI an und prueft die Persistenz nach Reload.
-- **Belege & PDF (`specs/03-documents-and-pdf.spec.js`)**: Oeffnet Belege aus `beispiel.sql`, legt einen neuen Auftrag an und prueft die PDF-Generierung (`Content-Type: application/pdf` + `%PDF-`-Header).
+- **Belege & PDF (`specs/03-documents-and-pdf.spec.js`)**: Oeffnet Belege aus `beispiel.sql`, legt einen neuen Auftrag an und prueft die PDF-Generierung (`%PDF-`-Header).
 - **Einstellungen & Mailpit (`specs/04-settings-and-mailpit.spec.js`)**: Prueft Grundeinstellungen sowie die Erreichbarkeit von Mailpit (`:8025/api/v1/messages`) fuer E-Mail-Flows.
+- **Kompletter Verkaufs-Flow (`specs/05-full-sales-flow.spec.js`)**: Adresse + Rolle Kunde (Kundennummer) → Artikel → Auftrag + Kunde uebernehmen + Position hinzufuegen + Freigabe + Auftrag-PDF → Weiterfuehren als Rechnung + Freigabe + Rechnungs-PDF → E-Mail-Versand und Verifikation von Empfaenger + PDF-Anhang ueber die Mailpit-API.
 
 ## Lokal starten
 
