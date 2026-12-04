@@ -10,6 +10,10 @@ Automatisierte End-to-End-Tests mit **Playwright** gegen ein vollstaendiges Open
 - **Belege & PDF (`specs/03-documents-and-pdf.spec.js`)**: Oeffnet Belege aus `beispiel.sql`, legt einen neuen Auftrag an und prueft die PDF-Generierung (`%PDF-`-Header).
 - **Einstellungen & Mailpit (`specs/04-settings-and-mailpit.spec.js`)**: Prueft Grundeinstellungen sowie die Erreichbarkeit von Mailpit (`:8025/api/v1/messages`) fuer E-Mail-Flows.
 - **Kompletter Verkaufs-Flow (`specs/05-full-sales-flow.spec.js`)**: Adresse + Rolle Kunde (Kundennummer) → Artikel → Auftrag + Kunde uebernehmen + Position hinzufuegen + Freigabe + Auftrag-PDF → Weiterfuehren als Rechnung + Freigabe + Rechnungs-PDF → E-Mail-Versand und Verifikation von Empfaenger + PDF-Anhang ueber die Mailpit-API.
+- **Angebot, Lieferschein & Gutschrift (`specs/06-quote-to-delivery-creditnote.spec.js`)**: Angebot anlegen + Position + Freigabe + PDF → Weiterfuehren als Auftrag → Lieferschein + Freigabe + PDF → Rechnung + Freigabe → Gutschrift/Storno + Freigabe + PDF.
+- **Einkauf, Lager & Verbindlichkeiten (`specs/07-procurement-and-warehouse.spec.js`)**: Lieferant + Rolle → Lagerartikel → Bestellung + Position + Freigabe + PDF → Verbindlichkeit anlegen & persistieren → Lager einlagern (+10 auf `Lagerplatz1`) & auslagern (-4 → Restbestand 6).
+- **Projekte & Produktion (`specs/08-production-and-projects.spec.js`)**: Projekt anlegen & persistieren → Produktion anlegen → Stueckliste `700012` planen → zusaetzliche Produktionsposition hinzufuegen (Live-Verifikation von `F04948`) → Freigabe + Produktions-PDF.
+- **Tickets, Wiki, SuperSearch & Einstellungen (`specs/09-tickets-wiki-and-search.spec.js`)**: Ticket anlegen & persistieren, Wiki-Seite anlegen, SuperSearch-Live-Suche gegen Seed-Daten, Zahlungsweisen-/Versandarten-Anlage.
 
 ## Lokal starten
 
