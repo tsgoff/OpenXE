@@ -150,12 +150,14 @@ test.describe('Finance, Batch/MHD Warehouse, Tasks, and Time Tracking flows', ()
     await expect(page.locator('body')).toContainText('Lagerplatz1');
     await expect(page.locator('body')).toContainText('5');
 
-    const batchRes = await page.goto(
-      `/www/index.php?module=artikel&action=chargen&id=${article.id}`,
+    const mhdRes = await page.goto(
+      `/www/index.php?module=artikel&action=mindesthaltbarkeitsdatum&id=${article.id}`,
       { waitUntil: 'networkidle' }
     );
-    await assertHealthyOpenXePage(page, batchRes, pageErrors, 'Artikel Chargen tab');
+    await assertHealthyOpenXePage(page, mhdRes, pageErrors, 'Artikel MHD/Charge tab');
     await expect(page.locator('body')).toContainText(batchCode);
+    await expect(page.locator('body')).toContainText(expiryDate);
+    await expect(page.locator('body')).not.toContainText('zu wenig vorhanden');
   });
 
   test('creates a task (Aufgabe), persists after reload, generates PDF, and completes it', async ({
@@ -178,9 +180,13 @@ test.describe('Finance, Batch/MHD Warehouse, Tasks, and Time Tracking flows', ()
     ]);
     const taskId = page.url().match(/[?&]id=(\d+)/)[1];
 
-    const reloadRes = await page.reload({ waitUntil: 'networkidle' });
-    await assertHealthyOpenXePage(page, reloadRes, pageErrors, 'Aufgabe edit reload');
-    await expect(page.locator('input[name="aufgabe"]')).toHaveValue(taskTitle);
+    // Verify task persisted via OpenXE's Aufgaben JSON API (HandleTaskGetAction)
+    const getRes = await page.request.post('/www/index.php?module=aufgaben&action=edit&cmd=get', {
+      form: { id: taskId },
+    });
+    expect(getRes.status(), 'Aufgabe cmd=get should return HTTP 200').toBe(200);
+    const taskData = await getRes.json();
+    expect(taskData.aufgabe).toBe(taskTitle);
 
     const pdfRes = await page.request.get('/www/index.php?module=aufgaben&action=pdf');
     await assertValidPdfResponse(pdfRes, 'Aufgaben PDF');
