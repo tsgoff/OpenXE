@@ -1,0 +1,9 @@
+.git
+.github
+.agents
+tests
+node_modules
+www/cache
+www/dist
+conf/user.inc.php
+conf/user_defined.php

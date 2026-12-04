@@ -27,7 +27,9 @@ RUN rm -rf /var/www/html/* /var/www/html/.[!.]* /var/www/html/..?* 2>/dev/null |
 COPY . /var/www/html
 COPY --from=frontend /app/www/dist /var/www/html/www/dist
 
-RUN rm -rf \
+RUN test -f /var/www/html/database/struktur.sql \
+    && test -f /var/www/html/database/beispiel.sql \
+    && rm -rf \
         /var/www/html/.git \
         /var/www/html/.github \
         /var/www/html/.agents \
