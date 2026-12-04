@@ -20,7 +20,7 @@ test.describe('Master data CRUD flows', () => {
     await page.fill('input[name="ort"]', 'Augsburg');
     await page.fill('input[name="email"]', customerEmail);
 
-    const saveButton = page.locator('input[type="submit"][name="speichern"]').first();
+    const saveButton = page.locator('input[type="submit"][name="speichern"]:visible').first();
     await expect(saveButton).toBeVisible();
 
     await Promise.all([
@@ -50,7 +50,7 @@ test.describe('Master data CRUD flows', () => {
     await page.fill('input[name="name_de"]', articleName);
     await page.fill('input[name="nummer"]', articleNumber);
 
-    const saveButton = page.locator('input[type="submit"][name="speichern"]').first();
+    const saveButton = page.locator('input[type="submit"][name="speichern"]:visible').first();
     await expect(saveButton).toBeVisible();
 
     await Promise.all([

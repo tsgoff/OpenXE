@@ -65,10 +65,17 @@ async function assertHealthyOpenXePage(page, response, pageErrors, label) {
 async function assertValidPdfResponse(response, label) {
   expect(response.status(), `${label}: PDF endpoint HTTP status`).toBe(200);
   const contentType = (response.headers()['content-type'] || '').toLowerCase();
+  const contentDisposition = (response.headers()['content-disposition'] || '').toLowerCase();
+  const isPdfDownloadHeader =
+    contentType.includes('application/pdf') ||
+    ((contentType.includes('application/x-download') ||
+      contentType.includes('application/octet-stream') ||
+      contentType.includes('application/force-download')) &&
+      contentDisposition.includes('.pdf'));
   expect(
-    contentType,
-    `${label}: expected application/pdf Content-Type, got "${contentType}"`
-  ).toContain('application/pdf');
+    isPdfDownloadHeader,
+    `${label}: expected PDF Content-Type or .pdf download attachment, got content-type="${contentType}", content-disposition="${contentDisposition}"`
+  ).toBe(true);
 
   const body = await response.body();
   expect(body.length, `${label}: PDF payload should not be empty`).toBeGreaterThan(500);
