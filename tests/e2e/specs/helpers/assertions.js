@@ -4,8 +4,11 @@ const { expect } = require('@playwright/test');
 const PHP_FATAL_PATTERN =
   /(?:<b>\s*)?(?:PHP\s+)?(?:Fatal error|Parse error)\s*(?:<\/b>)?\s*:|Uncaught\s+(?:Error|TypeError|ArgumentCountError|DivisionByZeroError|ValueError|Exception|mysqli_sql_exception)\s*:|SQLSTATE\[[0-9A-Z]+\]/i;
 
+// Known upstream OpenXE 1.13 JS race/iframe bug (wizard.js referencing global Vue without vue.min.js)
+const KNOWN_UPSTREAM_JS_ERRORS = [/^Vue is not defined$/];
+
 /**
- * Collect uncaught browser page errors during a test.
+ * Collect uncaught browser page errors during a test (excluding known upstream noise).
  * @param {import('@playwright/test').Page} page
  * @returns {string[]}
  */
@@ -13,7 +16,11 @@ function trackPageErrors(page) {
   /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (err) => {
-    errors.push(err.message || String(err));
+    const msg = err.message || String(err);
+    if (KNOWN_UPSTREAM_JS_ERRORS.some((pattern) => pattern.test(msg))) {
+      return;
+    }
+    errors.push(msg);
   });
   return errors;
 }
