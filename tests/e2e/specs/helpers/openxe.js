@@ -63,7 +63,7 @@ async function createAddress(page, pageErrors, opts) {
  * Create a new OpenXE article via UI.
  * @param {import('@playwright/test').Page} page
  * @param {string[]} pageErrors
- * @param {{ name: string, number: string, lagerartikel?: boolean, stueckliste?: boolean }} opts
+ * @param {{ name: string, number: string, lagerartikel?: boolean, stueckliste?: boolean, chargenverwaltung?: string, mindesthaltbarkeitsdatum?: boolean }} opts
  */
 async function createArticle(page, pageErrors, opts) {
   const createRes = await page.goto('/www/index.php?module=artikel&action=create', {
@@ -85,6 +85,17 @@ async function createArticle(page, pageErrors, opts) {
     const bomBox = page.locator('input[type="checkbox"][name="stueckliste"]').first();
     if ((await bomBox.count()) > 0 && !(await bomBox.isChecked())) {
       await bomBox.check();
+    }
+  }
+
+  if (opts.chargenverwaltung) {
+    await page.selectOption('select[name="chargenverwaltung"]', opts.chargenverwaltung);
+  }
+
+  if (opts.mindesthaltbarkeitsdatum) {
+    const mhdBox = page.locator('input[type="checkbox"][name="mindesthaltbarkeitsdatum"]').first();
+    if ((await mhdBox.count()) > 0 && !(await mhdBox.isChecked())) {
+      await mhdBox.check();
     }
   }
 
