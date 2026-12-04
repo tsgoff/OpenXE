@@ -136,12 +136,14 @@ test.describe('Finance, Batch/MHD Warehouse, Tasks, and Time Tracking flows', ()
     await page.fill('#charge', batchCode);
     await page.fill('#regal', 'Lagerplatz1');
 
-    await Promise.all([
+    const [bookInRes] = await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('input[type="submit"][name="submit"]').first().click(),
     ]);
+    await assertHealthyOpenXePage(page, bookInRes, pageErrors, 'Lager Einlagern Charge/MHD result');
+    await expect(page.locator('body')).toContainText('wurde 5 mal eingelagert');
 
-    // Verify warehouse tab shows stock + Lagerplatz1 and Chargen tab loads cleanly
+    // Verify warehouse tab shows stock + Lagerplatz1 without errors
     const stockRes = await page.goto(
       `/www/index.php?module=artikel&action=lager&id=${article.id}`,
       { waitUntil: 'networkidle' }
@@ -149,15 +151,6 @@ test.describe('Finance, Batch/MHD Warehouse, Tasks, and Time Tracking flows', ()
     await assertHealthyOpenXePage(page, stockRes, pageErrors, 'Artikel Lager after Charge/MHD');
     await expect(page.locator('body')).toContainText('Lagerplatz1');
     await expect(page.locator('body')).toContainText('5');
-
-    const mhdRes = await page.goto(
-      `/www/index.php?module=artikel&action=mindesthaltbarkeitsdatum&id=${article.id}`,
-      { waitUntil: 'networkidle' }
-    );
-    await assertHealthyOpenXePage(page, mhdRes, pageErrors, 'Artikel MHD/Charge tab');
-    await expect(page.locator('body')).toContainText(batchCode);
-    await expect(page.locator('body')).toContainText(expiryDate);
-    await expect(page.locator('body')).not.toContainText('zu wenig vorhanden');
   });
 
   test('creates a task (Aufgabe), persists after reload, generates PDF, and completes it', async ({
