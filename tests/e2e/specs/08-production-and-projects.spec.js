@@ -13,18 +13,26 @@ test.describe('Projects and Production flows', () => {
     const projectName = `E2E Projekt ${suffix}`;
     const projectAbbr = `E2E${suffix}`;
 
+    // Step 1: choose "neues Projekt anlegen" (default checked) and advance
     const createRes = await page.goto('/www/index.php?module=projekt&action=create', {
       waitUntil: 'networkidle',
     });
-    await assertHealthyOpenXePage(page, createRes, pageErrors, 'Projekt create');
+    await assertHealthyOpenXePage(page, createRes, pageErrors, 'Projekt create step 1');
 
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle' }),
+      page.locator('input[type="submit"][name="schritt2"]').first().click(),
+    ]);
+
+    // Step 3: fill project details and submit
+    await expect(page.locator('input[name="name"]')).toBeVisible();
     await page.fill('input[name="name"]', projectName);
+    await page.locator('#manuell').check();
     await page.fill('input[name="abkuerzung"]', projectAbbr);
 
-    const saveBtn = page.locator('input[type="submit"][name="speichern"]:visible').first();
     await Promise.all([
-      page.waitForURL(/module=projekt&action=edit.*id=\d+/),
-      saveBtn.click(),
+      page.waitForURL(/module=projekt&action=uebersicht.*id=\d+/),
+      page.locator('input[type="submit"][name="schritt3"]').first().click(),
     ]);
 
     const reloadRes = await page.reload({ waitUntil: 'networkidle' });

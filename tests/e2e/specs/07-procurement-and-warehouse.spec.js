@@ -80,6 +80,8 @@ test.describe('Procurement, Warehouse, and Liabilities flows', () => {
 
     await page.fill('#adresse', `${supplier.lieferantennummer} ${supplierName}`);
     await page.fill('#rechnung', invoiceRef);
+    await page.fill('#rechnungsdatum', '01.04.2026');
+    await page.fill('#eingangsdatum', '01.04.2026');
     await page.fill('#betrag', '119.00');
 
     await Promise.all([
@@ -115,7 +117,7 @@ test.describe('Procurement, Warehouse, and Liabilities flows', () => {
     await assertHealthyOpenXePage(page, inRes, pageErrors, 'Lager Einlagern step 1');
 
     await page.fill('#menge', '10');
-    await page.fill('#nummer', `${articleNumber} ${articleName}`);
+    await page.fill('#nummer', articleNumber);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('input[type="submit"][name="submit"]').first().click(),
@@ -145,7 +147,7 @@ test.describe('Procurement, Warehouse, and Liabilities flows', () => {
     await assertHealthyOpenXePage(page, outRes, pageErrors, 'Lager Auslagern step 1');
 
     await page.fill('#menge', '4');
-    await page.fill('#nummer', `${articleNumber} ${articleName}`);
+    await page.fill('#nummer', articleNumber);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
       page.locator('input[type="submit"][name="submit"]').first().click(),

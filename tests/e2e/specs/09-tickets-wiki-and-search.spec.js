@@ -23,7 +23,7 @@ test.describe('Tickets, Wiki, SuperSearch, and Settings flows', () => {
 
     const reloadRes = await page.reload({ waitUntil: 'networkidle' });
     await assertHealthyOpenXePage(page, reloadRes, pageErrors, 'Ticket edit after reload');
-    await expect(page.locator('body')).toContainText(subject);
+    await expect(page.locator('#betreff')).toHaveValue(subject);
   });
 
   test('creates and loads a new Wiki page without errors', async ({ page }) => {
@@ -39,8 +39,18 @@ test.describe('Tickets, Wiki, SuperSearch, and Settings flows', () => {
     await expect(page.locator('body')).toContainText(wikiPageName);
   });
 
-  test('SuperSearch returns results for seeded customer Max Muster', async ({ page }) => {
+  test('SuperSearch builds index and returns results for seeded customer Max Muster', async ({
+    page,
+  }) => {
     const pageErrors = trackPageErrors(page);
+
+    // Build SuperSearch full index on the fresh seeded database first
+    const indexRes = await page.request.post('/www/index.php?module=supersearch&action=settings', {
+      form: { cmd: 'run-full-index-task' },
+    });
+    expect(indexRes.status(), 'SuperSearch full index task should return HTTP 200').toBe(200);
+    const indexJson = await indexRes.json();
+    expect(indexJson.success, 'SuperSearch full index task should succeed').toBe(true);
 
     const startRes = await page.goto('/www/index.php?module=welcome&action=start', {
       waitUntil: 'networkidle',
@@ -51,12 +61,16 @@ test.describe('Tickets, Wiki, SuperSearch, and Settings flows', () => {
     await expect(searchInput).toBeVisible();
 
     const searchResponsePromise = page.waitForResponse(
-      (res) => res.url().includes('supersearch') && res.status() === 200,
+      (res) => res.url().includes('module=supersearch&action=ajax&cmd=search') && res.status() === 200,
       { timeout: 15_000 }
     );
-    await searchInput.fill('Max Muster');
+    await searchInput.click();
+    await searchInput.pressSequentially('Max Muster', { delay: 30 });
     const searchRes = await searchResponsePromise;
     expect(searchRes.status()).toBe(200);
+
+    await expect(page.locator('#supersearch-overlay')).toBeVisible();
+    await expect(page.locator('#supersearch-overlay')).toContainText('Max Muster');
   });
 
   test('opens payment method and shipping method creation views cleanly', async ({ page }) => {

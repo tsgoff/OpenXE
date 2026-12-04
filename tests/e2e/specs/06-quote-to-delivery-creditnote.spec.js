@@ -25,7 +25,7 @@ test.describe('Quote-to-Delivery-and-CreditNote flow (Angebot -> Auftrag -> Lief
     const articleName = `E2E Quote Artikel ${suffix}`;
     const articleNumber = `QTE-${suffix}`;
 
-    // 1) Master data: Customer + Article
+    // 1) Master data: Customer + Stock Article (lagerartikel required for Lieferschein)
     const customer = await createAddress(page, pageErrors, {
       name: customerName,
       email: customerEmail,
@@ -34,6 +34,7 @@ test.describe('Quote-to-Delivery-and-CreditNote flow (Angebot -> Auftrag -> Lief
     await createArticle(page, pageErrors, {
       name: articleName,
       number: articleNumber,
+      lagerartikel: true,
     });
 
     // 2) Create Angebot, assign customer, add position, release, check PDF
