@@ -9,7 +9,7 @@ test.describe('Master data CRUD flows', () => {
     const customerName = `E2E Testkunde ${suffix}`;
     const customerEmail = `e2e-${suffix}@openxe.local`;
 
-    const createRes = await page.goto('/index.php?module=adresse&action=create', {
+    const createRes = await page.goto('/www/index.php?module=adresse&action=create', {
       waitUntil: 'domcontentloaded',
     });
     await assertHealthyOpenXePage(page, createRes, pageErrors, 'Adresse create');
@@ -42,7 +42,7 @@ test.describe('Master data CRUD flows', () => {
     const articleName = `E2E Testartikel ${suffix}`;
     const articleNumber = `E2E-${suffix}`;
 
-    const createRes = await page.goto('/index.php?module=artikel&action=create', {
+    const createRes = await page.goto('/www/index.php?module=artikel&action=create', {
       waitUntil: 'domcontentloaded',
     });
     await assertHealthyOpenXePage(page, createRes, pageErrors, 'Artikel create');

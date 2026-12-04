@@ -9,7 +9,7 @@ setup('authenticate as OpenXE admin', async ({ page }) => {
   const username = process.env.OPENXE_ADMIN_USER || 'admin';
   const password = process.env.OPENXE_ADMIN_PASSWORD || 'openxe-e2e-password';
 
-  await page.goto('/index.php', { waitUntil: 'domcontentloaded' });
+  await page.goto('/www/index.php', { waitUntil: 'domcontentloaded' });
 
   await expect(page.locator('#frmlogin')).toBeVisible();
   await page.fill('#username', username);

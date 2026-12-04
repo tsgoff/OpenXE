@@ -6,7 +6,7 @@ test.describe('Settings and E2E test harness health', () => {
   test('loads Grundeinstellungen (firmendaten) with seeded Mailpit host', async ({ page }) => {
     const pageErrors = trackPageErrors(page);
 
-    const res = await page.goto('/index.php?module=firmendaten&action=edit', {
+    const res = await page.goto('/www/index.php?module=firmendaten&action=edit', {
       waitUntil: 'domcontentloaded',
     });
     await assertHealthyOpenXePage(page, res, pageErrors, 'Grundeinstellungen');
