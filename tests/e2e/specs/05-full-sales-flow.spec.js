@@ -116,19 +116,25 @@ test.describe('Full E2E sales flow (Kunde -> Artikel -> Auftrag -> Rechnung -> P
     await expect(page.locator('input[name="name"]')).toHaveValue(customerName);
     await expect(page.locator('input[name="email"]')).toHaveValue(customerEmail);
 
-    // 4) Add article position to sales order
+    // 4) Add article position to sales order (triggers OpenXE's AJAX ArtikelAjaxWerte lookup)
     const posRes = await page.goto(
       `/www/index.php?module=auftrag&action=positionen&id=${auftragId}`,
       { waitUntil: 'networkidle' }
     );
     expect(posRes && posRes.status()).toBeLessThan(400);
 
-    await page.fill('#artikel', articleName);
-    await page.fill('#nummer', articleNumber);
+    await page.fill('#artikel', articleNumber);
+    await page.locator('#artikel').press('Tab');
+    // Wait for selectafterblur() -> ArtikelAjaxWerte to auto-populate #nummer and #artikel
+    await expect(page.locator('#nummer')).toHaveValue(articleNumber);
+
     await page.fill('#menge', '2');
-    // Allow OpenXE's onblur selectafterblur() autocomplete timer (200ms) to settle before setting price
-    await page.waitForTimeout(350);
+    await page.locator('#menge').press('Tab');
+    // Allow selectafterblurmenge() (200ms timer + AJAX) to settle before entering manual price
+    await page.waitForTimeout(500);
+
     await page.fill('#preis', '49,90');
+    await expect(page.locator('#nummer')).toHaveValue(articleNumber);
 
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
