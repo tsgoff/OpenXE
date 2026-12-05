@@ -1,0 +1,16 @@
+# Bind-mount the checked-out OpenXE branch directly into bios/openxe:latest.
+# Writable runtime directories use ephemeral named volumes so the host checkout stays clean.
+# Prerequisite: build Vite frontend assets first (npm ci && npm run build -> www/dist).
+services:
+  app:
+    volumes:
+      - ../..:/var/www/html
+      - ./user.inc.php:/var/www/html/conf/user.inc.php:ro
+      - openxe-userdata-tmp:/var/www/html/userdata/tmp
+      - openxe-userdata-dms:/var/www/html/userdata/dms
+      - openxe-cache:/var/www/html/www/cache
+
+volumes:
+  openxe-userdata-tmp:
+  openxe-userdata-dms:
+  openxe-cache:

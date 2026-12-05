@@ -1,8 +1,0 @@
-services:
-  app:
-    image: openxe-e2e-overlay:local
-    build:
-      context: ../..
-      dockerfile: tests/e2e/Dockerfile.overlay
-      args:
-        OPENXE_BASE_IMAGE: ${OPENXE_IMAGE:-bios/openxe:latest}

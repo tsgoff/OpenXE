@@ -6,19 +6,19 @@ on:
     branches:
       - feat/playwright-e2e
   schedule:
-    # Weekly smoke test against bios/openxe:latest (Mondays 04:00 UTC)
+    # Weekly smoke test against published bios/openxe:latest image (Mondays 04:00 UTC)
     - cron: "0 4 * * 1"
   workflow_dispatch:
     inputs:
       mode:
-        description: "Test mode: 'image' (bios/openxe:latest directly) or 'source' (overlay current branch onto bios/openxe:latest)"
+        description: "Test mode: 'source' (mount current branch into bios/openxe:latest) or 'image' (published bios/openxe:latest directly)"
         type: choice
-        default: image
+        default: source
         options:
-          - image
           - source
+          - image
       openxe_image:
-        description: "Docker image to test (or base image for 'source' mode)"
+        description: "Docker image to test (or runtime base image for 'source' mode)"
         type: string
         default: "bios/openxe:latest"
 
@@ -55,30 +55,51 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             MODE="${{ inputs.mode }}"
             IMAGE="${{ inputs.openxe_image }}"
-          elif [ "${{ github.event_name }}" = "pull_request" ]; then
-            MODE="source"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            MODE="image"
             IMAGE="bios/openxe:latest"
           else
-            MODE="image"
+            MODE="source"
             IMAGE="bios/openxe:latest"
           fi
           echo "mode=${MODE}" >> "${GITHUB_OUTPUT}"
           echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
           echo "E2E mode: ${MODE} | image: ${IMAGE}"
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            tests/e2e/package.json
+
+      - name: Build OpenXE frontend assets (Vite) for branch mount
+        if: steps.config.outputs.mode == 'source'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package.json ] && [ -f vite.config.js ]; then
+            if [ -f package-lock.json ]; then
+              npm ci --no-audit --no-fund
+            else
+              npm install --no-audit --no-fund
+            fi
+            npm run build
+          else
+            mkdir -p www/dist
+          fi
+
       - name: Start OpenXE E2E Docker Compose stack
         shell: bash
         env:
           OPENXE_IMAGE: ${{ steps.config.outputs.image }}
-          DOCKER_BUILDKIT: "1"
-          COMPOSE_DOCKER_CLI_BUILD: "1"
         run: |
           set -euo pipefail
           if [ "${{ steps.config.outputs.mode }}" = "source" ]; then
-            docker compose \
-              -f tests/e2e/docker-compose.yml \
-              -f tests/e2e/docker-compose.overlay.yml \
-              up -d --build
+            docker compose -f tests/e2e/docker-compose.yml -f tests/e2e/docker-compose.mount.yml pull
+            docker compose -f tests/e2e/docker-compose.yml -f tests/e2e/docker-compose.mount.yml up -d
           else
             docker compose -f tests/e2e/docker-compose.yml pull
             docker compose -f tests/e2e/docker-compose.yml up -d
@@ -117,11 +138,6 @@ jobs:
           set -euo pipefail
           docker compose -f tests/e2e/docker-compose.yml exec -T db \
             mariadb -uopenxe -popenxe openxe < tests/e2e/seed-e2e.sql
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
 
       - name: Install Playwright and Chromium
         working-directory: tests/e2e
@@ -162,4 +178,6 @@ jobs:
       - name: Tear down Docker Compose stack
         if: always()
         shell: bash
-        run: docker compose -f tests/e2e/docker-compose.yml down -v --remove-orphans || true
+        run: |
+          docker compose -f tests/e2e/docker-compose.yml -f tests/e2e/docker-compose.mount.yml down -v --remove-orphans || \
+          docker compose -f tests/e2e/docker-compose.yml down -v --remove-orphans || true
