@@ -22,11 +22,13 @@ test.describe('Warehouse Transfer, Supplier Credit Notes, Document Copy/UndoStor
     const supplierName = `E2E Lieferant LG ${suffix}`;
     const creditRef = `LG-${suffix}`;
 
-    // 1) Create a 2nd storage bin inside Warehouse #1
+    // 1) Create a 2nd storage bin inside Warehouse #1 (form lives in Tab 2)
     const binPageRes = await page.goto('/www/index.php?module=lager&action=platz&id=1', {
       waitUntil: 'networkidle',
     });
     await assertHealthyOpenXePage(page, binPageRes, pageErrors, 'Lager Platz create');
+    await page.locator('a[href="#tabs-2"]').click();
+    await expect(page.locator('#kurzbezeichnung')).toBeVisible();
     await page.fill('#kurzbezeichnung', targetBin);
     const [binSaveRes] = await Promise.all([
       page.waitForNavigation({ waitUntil: 'networkidle' }),
@@ -245,7 +247,7 @@ test.describe('Warehouse Transfer, Supplier Credit Notes, Document Copy/UndoStor
       {
         form: {
           mode: 'new',
-          submit: '1',
+          submitForm: '1',
           noRedirect: '1',
           titel: eventTitle,
           datum: '15.05.2026',

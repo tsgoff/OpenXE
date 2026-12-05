@@ -1,27 +1,36 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 const { trackPageErrors, assertHealthyOpenXePage } = require('./helpers/assertions');
+const { createAddress } = require('./helpers/openxe');
 
 test.describe('Security, Users (RBAC), DMS Upload/Download, API Accounts, and System Health', () => {
   test('creates a non-admin user, logs in isolated, and verifies restricted admin module is blocked', async ({
     page,
     browser,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
 
     const pageErrors = trackPageErrors(page);
     const suffix = Date.now().toString().slice(-6);
+    const addrName = `E2E User Adresse ${suffix}`;
     const username = `e2euser${suffix}`;
     const userPass = `E2ePass!${suffix}`;
 
-    // 1) Admin creates a new non-admin user (no admin privileges)
+    // 1) Create a unique address first (OpenXE requires each user to reference a unique address)
+    const userAddr = await createAddress(page, pageErrors, {
+      name: addrName,
+      email: `user-${suffix}@openxe.local`,
+    });
+
+    // 2) Admin creates a new non-admin user (no admin privileges)
     const createRes = await page.goto('/www/index.php?module=benutzer&action=create', {
       waitUntil: 'networkidle',
     });
     await assertHealthyOpenXePage(page, createRes, pageErrors, 'Benutzer create');
 
+    await page.locator('input[name="username[]"]:visible').first().fill(username);
+    await page.fill('input[name="adresse"]', `${userAddr.id} ${addrName}`);
     await page.fill('input[name="description"]', `E2E Standard User ${suffix}`);
-    await page.fill('input[name="username"]', username);
     const activBox = page.locator('input[type="checkbox"][name="activ"]').first();
     if (!(await activBox.isChecked())) {
       await activBox.check();
@@ -31,7 +40,7 @@ test.describe('Security, Users (RBAC), DMS Upload/Download, API Accounts, and Sy
 
     await Promise.all([
       page.waitForURL(/module=benutzer&action=edit.*id=\d+/),
-      page.locator('input[type="submit"][value="Speichern"]:visible').first().click(),
+      page.locator('input[type="submit"][name="submituser"]:visible').first().click(),
     ]);
 
     // 2) Open fresh unauthenticated browser context and log in as the non-admin user
@@ -86,6 +95,9 @@ test.describe('Security, Users (RBAC), DMS Upload/Download, API Accounts, and Sy
       buffer: Buffer.from(payload, 'utf8'),
     });
     await page.fill('input[name="titel"]', fileTitle);
+    await page.selectOption('select[name="objekt"]', 'Artikel');
+    await page.fill('input[name="subjekt"]', 'datenblatt');
+    await page.fill('input[name="nummer"]', '12');
 
     await Promise.all([
       page.waitForURL(/module=dateien&action=edit.*id=\d+/),
@@ -93,9 +105,9 @@ test.describe('Security, Users (RBAC), DMS Upload/Download, API Accounts, and Sy
     ]);
     const fileId = page.url().match(/[?&]id=(\d+)/)[1];
 
-    // Download the uploaded file back and verify exact byte/text integrity
+    // Download the uploaded file back via DateienSend and verify exact byte/text integrity
     const dlRes = await page.request.get(
-      `/www/index.php?module=dateien&action=download&id=${fileId}`
+      `/www/index.php?module=dateien&action=send&id=${fileId}`
     );
     expect(dlRes.status(), 'DMS download should return HTTP 200').toBe(200);
     const downloadedText = await dlRes.text();
@@ -123,6 +135,7 @@ test.describe('Security, Users (RBAC), DMS Upload/Download, API Accounts, and Sy
           aktiv: '1',
           remotedomain: 'http://127.0.0.1:8081',
           initkey: `e2e-init-key-${suffix}`,
+          'api_permissions[artikel_list]': 'true',
         },
       }
     );
